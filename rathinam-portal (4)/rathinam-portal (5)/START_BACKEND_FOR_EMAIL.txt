@@ -1,0 +1,41 @@
+========================================
+HOW TO START BACKEND SERVER FOR EMAIL
+========================================
+
+The email feature requires the backend server to be running.
+
+STEPS:
+------
+1. Open a NEW Command Prompt or Terminal window
+
+2. Navigate to the backend folder:
+   cd "C:\Users\TEMP.DESKTOP-AVO7L2R.007\Desktop\RATH-PORTAL\rathinam-portal (4)\rathinam-portal (5)\backend"
+
+3. Start the server:
+   node server.js
+
+4. You should see:
+   🚀 Backend server running on http://localhost:3002
+   📊 Health check: http://localhost:3002/api/health
+   🗄️ Database check: http://localhost:3002/api/db/check
+   🍽️ Food Token System: Supabase
+   🏛️ General Portal: PostgreSQL
+
+5. Keep this terminal window open while using the email feature
+
+ALTERNATIVE:
+-----------
+Double-click the file: backend\start-server.bat
+
+NOTE:
+-----
+- WhatsApp distribution works WITHOUT the backend server
+- Email distribution REQUIRES the backend server to be running
+- The server uses Gmail SMTP to send emails
+- Email: jirous2021@gmail.com
+
+TROUBLESHOOTING:
+---------------
+If you get "Port already in use" error:
+1. Close any other backend server instances
+2. Or change the PORT in backend/.env file

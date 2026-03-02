@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Visitor Pass Scan</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: Arial, sans-serif; background: #f5f5f5; }
+        .container { max-width: 400px; margin: 20px auto; background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+        .header { padding: 20px; text-align: center; color: white; }
+        .header.valid { background: #10b981; }
+        .header.expired { background: #ef4444; }
+        .icon { width: 60px; height: 60px; margin: 0 auto 10px; }
+        .status { font-size: 24px; font-weight: bold; margin-bottom: 5px; }
+        .pass-id { font-family: monospace; font-size: 18px; }
+        .content { padding: 20px; }
+        .visitor-info { text-align: center; margin-bottom: 20px; }
+        .photo { width: 80px; height: 80px; border-radius: 50%; margin: 0 auto 10px; object-fit: cover; }
+        .name { font-size: 22px; font-weight: bold; color: #333; margin-bottom: 5px; }
+        .company { color: #666; margin-bottom: 20px; }
+        .details { }
+        .detail { display: flex; align-items: center; margin-bottom: 15px; }
+        .detail-icon { width: 20px; height: 20px; margin-right: 10px; color: #666; }
+        .detail-content { flex: 1; }
+        .detail-label { font-size: 12px; color: #666; margin-bottom: 2px; }
+        .detail-value { font-weight: 600; color: #333; }
+        .footer { background: #f8f9fa; padding: 15px; text-align: center; }
+        .footer-text { font-size: 12px; color: #666; }
+        .loading { text-align: center; padding: 40px; }
+        .spinner { width: 40px; height: 40px; border: 4px solid #f3f3f3; border-top: 4px solid #3498db; border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto 20px; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .error { text-align: center; padding: 40px; color: #ef4444; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div id="loading" class="loading">
+            <div class="spinner"></div>
+            <p>Scanning pass...</p>
+        </div>
+        
+        <div id="content" style="display: none;">
+            <div id="header" class="header">
+                <div id="icon" class="icon"></div>
+                <div id="status" class="status"></div>
+                <div id="pass-id" class="pass-id"></div>
+            </div>
+            
+            <div class="content">
+                <div class="visitor-info">
+                    <img id="photo" class="photo" />
+                    <div id="name" class="name"></div>
+                    <div id="company" class="company"></div>
+                </div>
+                
+                <div class="details">
+                    <div class="detail">
+                        <svg class="detail-icon" fill="currentColor" viewBox="0 0 20 20">
+                            <path d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z"/>
+                        </svg>
+                        <div class="detail-content">
+                            <div class="detail-label">Whom to Meet</div>
+                            <div id="whom-to-meet" class="detail-value"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="detail">
+                        <svg class="detail-icon" fill="currentColor" viewBox="0 0 20 20">
+                            <path d="M4 4a2 2 0 00-2 2v8a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2H4z"/>
+                        </svg>
+                        <div class="detail-content">
+                            <div class="detail-label">Department</div>
+                            <div id="department" class="detail-value"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="detail">
+                        <svg class="detail-icon" fill="currentColor" viewBox="0 0 20 20">
+                            <path d="M2 3a1 1 0 011-1h2.153a1 1 0 01.986.836l.74 4.435a1 1 0 01-.54 1.06l-1.548.773a11.037 11.037 0 006.105 6.105l.774-1.548a1 1 0 011.059-.54l4.435.74a1 1 0 01.836.986V17a1 1 0 01-1 1h-2C7.82 18 2 12.18 2 5V3z"/>
+                        </svg>
+                        <div class="detail-content">
+                            <div class="detail-label">Contact</div>
+                            <div id="contact" class="detail-value"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="detail">
+                        <svg class="detail-icon" fill="currentColor" viewBox="0 0 20 20">
+                            <path d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z"/>
+                        </svg>
+                        <div class="detail-content">
+                            <div class="detail-label">Valid Until</div>
+                            <div id="valid-until" class="detail-value"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="footer">
+                <div class="footer-text">
+                    <strong>Purpose:</strong> <span id="purpose"></span><br>
+                    <strong>Check-in:</strong> <span id="checkin-time"></span>
+                </div>
+            </div>
+        </div>
+        
+        <div id="error" style="display: none;" class="error">
+            <h2>Invalid Pass</h2>
+            <p id="error-message"></p>
+        </div>
+    </div>
+
+    <script>
+        const passId = window.location.pathname.split('/').pop();
+        
+        fetch(`/api/scan/${passId}`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.error) throw new Error(data.error);
+                showPassDetails(data);
+            })
+            .catch(error => {
+                showError(error.message);
+            });
+
+        function showPassDetails(data) {
+            document.getElementById('loading').style.display = 'none';
+            document.getElementById('content').style.display = 'block';
+            
+            const header = document.getElementById('header');
+            const icon = document.getElementById('icon');
+            const status = document.getElementById('status');
+            
+            if (data.isExpired) {
+                header.className = 'header expired';
+                icon.innerHTML = '<svg fill="currentColor" viewBox="0 0 20 20"><path d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z"/></svg>';
+                status.textContent = 'EXPIRED';
+            } else {
+                header.className = 'header valid';
+                icon.innerHTML = '<svg fill="currentColor" viewBox="0 0 20 20"><path d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"/></svg>';
+                status.textContent = 'VALID PASS';
+            }
+            
+            document.getElementById('pass-id').textContent = data.passId;
+            document.getElementById('photo').src = data.visitor.photo_url || `https://api.dicebear.com/8.x/initials/png?seed=${data.visitor.name}`;
+            document.getElementById('name').textContent = data.visitor.name;
+            document.getElementById('company').textContent = data.visitor.company;
+            document.getElementById('whom-to-meet').textContent = data.visitor.whom_to_meet;
+            document.getElementById('department').textContent = data.visitor.department;
+            document.getElementById('contact').textContent = data.visitor.mobile_number;
+            document.getElementById('valid-until').textContent = new Date(data.validUntil).toLocaleString();
+            document.getElementById('purpose').textContent = data.visitor.purpose;
+            document.getElementById('checkin-time').textContent = new Date(data.visitor.check_in_time).toLocaleString();
+        }
+
+        function showError(message) {
+            document.getElementById('loading').style.display = 'none';
+            document.getElementById('error').style.display = 'block';
+            document.getElementById('error-message').textContent = message;
+        }
+    </script>
+</body>
+</html>

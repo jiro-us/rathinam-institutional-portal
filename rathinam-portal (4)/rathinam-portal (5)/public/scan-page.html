@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Visitor Pass Scan</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: Arial, sans-serif; background: #f5f5f5; padding: 20px; }
+        .container { max-width: 400px; margin: 0 auto; background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+        .header { padding: 20px; text-align: center; color: white; }
+        .header.active { background: #f97316; }
+        .header.checkedin { background: #10b981; }
+        .header.expired { background: #ef4444; }
+        .status { font-size: 24px; font-weight: bold; margin-bottom: 5px; }
+        .pass-id { font-family: monospace; font-size: 16px; }
+        .content { padding: 20px; }
+        .visitor-info { text-align: center; margin-bottom: 20px; }
+        .name { font-size: 24px; font-weight: bold; color: #333; margin-bottom: 5px; }
+        .company { color: #666; font-size: 16px; margin-bottom: 20px; }
+        .details { }
+        .detail { display: flex; justify-between; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid #eee; }
+        .detail:last-child { border-bottom: none; }
+        .label { font-weight: 600; color: #555; }
+        .value { color: #333; }
+        .footer { background: #f8f9fa; padding: 15px; text-align: center; font-size: 12px; color: #666; }
+        .loading { text-align: center; padding: 40px; }
+        .spinner { width: 40px; height: 40px; border: 4px solid #f3f3f3; border-top: 4px solid #3498db; border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto 20px; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .error { text-align: center; padding: 40px; color: #ef4444; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div id="loading" class="loading">
+            <div class="spinner"></div>
+            <p>Loading pass details...</p>
+        </div>
+        
+        <div id="content" style="display: none;">
+            <div id="header" class="header">
+                <div id="status" class="status"></div>
+                <div id="pass-id" class="pass-id"></div>
+            </div>
+            
+            <div class="content">
+                <div class="visitor-info">
+                    <div id="name" class="name"></div>
+                    <div id="company" class="company"></div>
+                </div>
+                
+                <div class="details">
+                    <div class="detail">
+                        <span class="label">Purpose:</span>
+                        <span id="purpose" class="value"></span>
+                    </div>
+                    <div class="detail">
+                        <span class="label">Mobile:</span>
+                        <span id="mobile" class="value"></span>
+                    </div>
+                    <div class="detail">
+                        <span class="label">Contact:</span>
+                        <span id="contact" class="value"></span>
+                    </div>
+                    <div class="detail">
+                        <span class="label">Check-in:</span>
+                        <span id="checkin" class="value"></span>
+                    </div>
+                    <div class="detail">
+                        <span class="label">Valid Until:</span>
+                        <span id="valid-until" class="value"></span>
+                    </div>
+                </div>
+                
+                <div class="text-center mb-4">
+                    <img id="qr-image" src="" alt="QR Code" width="180" style="border: 1px solid #ddd; border-radius: 8px; display: none;" />
+                    <div id="qr-placeholder" style="width: 180px; height: 180px; margin: 0 auto; border: 1px solid #ddd; border-radius: 8px; background: #f5f5f5; display: flex; align-items: center; justify-content: center; color: #666;">QR Code Loading...</div>
+                </div>
+                
+                <div id="checkin-section" style="display: none; padding: 20px; border-top: 1px solid #eee;">
+                    <button id="checkin-btn" onclick="checkInVisitor()" style="width: 100%; background: #3b82f6; color: white; border: none; padding: 12px; border-radius: 8px; font-size: 16px; font-weight: 600; cursor: pointer;">
+                        Check In Visitor
+                    </button>
+                </div>
+            </div>
+            
+            <div class="footer">
+                <p>Rathinam Portal Visitor Management System</p>
+            </div>
+        </div>
+        
+        <div id="error" style="display: none;" class="error">
+            <h2>Pass Not Found</h2>
+            <p id="error-message">This pass does not exist or has been revoked.</p>
+        </div>
+    </div>
+
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        const passId = urlParams.get('passId') || window.location.pathname.split('/').pop();
+        
+        if (!passId) {
+            showError('No pass ID provided');
+            return;
+        }
+        
+        fetch(`/api/pass/${passId}`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.error) throw new Error(data.error);
+                showPassDetails(data);
+            })
+            .catch(error => {
+                showError(error.message);
+            });
+
+        function showPassDetails(pass) {
+            document.getElementById('loading').style.display = 'none';
+            document.getElementById('content').style.display = 'block';
+            
+            const header = document.getElementById('header');
+            const status = document.getElementById('status');
+            const checkinSection = document.getElementById('checkin-section');
+            
+            if (pass.status === 'Expired' || pass.isExpired) {
+                header.className = 'header expired';
+                status.textContent = 'EXPIRED';
+            } else if (pass.status === 'Checked-in') {
+                header.className = 'header checkedin';
+                status.textContent = 'CHECKED IN';
+            } else {
+                header.className = 'header active';
+                status.textContent = 'ACTIVE';
+                checkinSection.style.display = 'block';
+            }
+            
+            document.getElementById('pass-id').textContent = pass.pass_id;
+            document.getElementById('name').textContent = pass.name;
+            document.getElementById('company').textContent = pass.company || 'N/A';
+            document.getElementById('purpose').textContent = pass.purpose || 'N/A';
+            document.getElementById('mobile').textContent = pass.mobile || 'N/A';
+            document.getElementById('contact').textContent = pass.contact || 'N/A';
+            document.getElementById('checkin').textContent = new Date(pass.check_in).toLocaleString();
+            document.getElementById('valid-until').textContent = new Date(pass.valid_until).toLocaleString();
+            
+            // Display QR code
+            const qrImage = document.getElementById('qr-image');
+            const qrPlaceholder = document.getElementById('qr-placeholder');
+            console.log('QR Code present:', !!pass.qr_code);
+            console.log('QR Code length:', pass.qr_code?.length || 0);
+            
+            if (pass.qr_code) {
+                if (pass.qr_code.startsWith('data:image/png;base64,')) {
+                    qrImage.src = pass.qr_code;
+                } else {
+                    // If it's just base64 without prefix, add it
+                    qrImage.src = `data:image/png;base64,${pass.qr_code}`;
+                }
+                qrImage.style.display = 'block';
+                qrPlaceholder.style.display = 'none';
+                console.log('✅ QR Code displayed in HTML scan page');
+            } else {
+                // Generate QR code URL as fallback
+                const qrData = encodeURIComponent(JSON.stringify({
+                    passId: pass.pass_id,
+                    name: pass.name,
+                    timestamp: new Date().toISOString()
+                }));
+                qrImage.src = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${qrData}`;
+                qrImage.style.display = 'block';
+                qrPlaceholder.style.display = 'none';
+                console.log('⚠️ Using fallback QR code generation');
+            }
+        }
+
+        function showError(message) {
+            document.getElementById('loading').style.display = 'none';
+            document.getElementById('error').style.display = 'block';
+            document.getElementById('error-message').textContent = message;
+        }
+        
+        function checkInVisitor() {
+            const btn = document.getElementById('checkin-btn');
+            btn.disabled = true;
+            btn.textContent = 'Checking In...';
+            
+            fetch(`/api/pass/checkin/${passId}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.error) throw new Error(data.error);
+                // Reload the page to show updated status
+                window.location.reload();
+            })
+            .catch(error => {
+                alert(error.message || 'Failed to check in');
+                btn.disabled = false;
+                btn.textContent = 'Check In Visitor';
+            });
+        }
+    </script>
+</body>
+</html>

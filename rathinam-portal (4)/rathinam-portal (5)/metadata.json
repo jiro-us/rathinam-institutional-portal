@@ -1,0 +1,7 @@
+{
+  "name": "Rathinam Portal",
+  "description": "A comprehensive portal for visitor, employee, and pass management, featuring secure login, QR code integration, and administrative controls.",
+  "requestFramePermissions": [
+    "camera"
+  ]
+}

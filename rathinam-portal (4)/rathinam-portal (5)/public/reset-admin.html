@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Reset Admin User</title>
+</head>
+<body>
+    <h1>Reset Admin User</h1>
+    <button onclick="resetAdmin()">Reset Admin User</button>
+    <div id="result"></div>
+    
+    <script>
+        function resetAdmin() {
+            const defaultUsers = [{ 
+                id: 1, 
+                username: 'admin', 
+                email: 'admin@rathinam.edu', 
+                department: 'Admin', 
+                password: 'admin123', 
+                role: 'Admin', 
+                active: true 
+            }];
+            localStorage.setItem('food-token-users', JSON.stringify(defaultUsers));
+            document.getElementById('result').innerHTML = '<p style="color: green;">Admin user reset successfully! Username: admin, Password: admin123</p>';
+            console.log('Users in localStorage:', localStorage.getItem('food-token-users'));
+        }
+    </script>
+</body>
+</html>
